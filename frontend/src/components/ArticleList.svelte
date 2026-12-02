@@ -11,7 +11,7 @@
   const firstRun = $derived(reader.feeds.length === 0 && !reader.loadingList);
 
   async function unfollow() {
-    if (feed && confirm(`Stop following ${feed.title}? Its articles are deleted too.`)) await reader.removeFeed(feed.id);
+    if (feed && confirm(`Stop following ${feed.title}? Its articles, favorites included, are deleted too.`)) await reader.removeFeed(feed.id);
   }
 
   // Under the title: which feed a refresh of every feed is on, else when the feeds were last updated.
@@ -31,7 +31,7 @@
   );
 
   const emptyText = $derived(
-    feed ? 'No articles in this feed yet.' : 'No articles yet.',
+    reader.favorites ? 'No favorites yet. Star an article to keep it here.' : feed ? 'No articles in this feed yet.' : 'No articles yet.',
   );
 
   // Unread articles in what is shown: the open feed, or every feed.
@@ -128,7 +128,7 @@
       <h1 tabindex="-1">{reader.title}</h1>
       {#if status}<p class="status" class:busy={reader.refreshing}>{status}</p>{/if}
     </div>
-    {#if !firstRun}
+    {#if !firstRun && !reader.favorites}
       <button
         class="icon markall"
         aria-label={feed ? `Mark all read in ${feed.title}` : 'Mark all read'}
@@ -164,7 +164,7 @@
     {/if}
   </header>
 
-  {#if !firstRun}
+  {#if !firstRun && !reader.favorites}
     <div class="tools">
       <div class="seg" role="group" aria-label="Show" class:all={!reader.unreadOnly}>
         <span class="thumb" aria-hidden="true"></span>
@@ -248,9 +248,12 @@
             onclick={() => reader.open(item)}
           >
             <span class="dot" class:unread={item.unread} aria-hidden="true"></span>
-            <span class="sr-only">{item.unread ? 'Unread. ' : ''}</span>
+            <span class="sr-only">{item.unread ? 'Unread. ' : ''}{item.starred ? 'Favorite. ' : ''}</span>
             <span class="meta">
               <span class="feed">{item.feedTitle}</span>
+              {#if item.starred}
+                <svg class="fav" width="12" height="12" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z" /></svg>
+              {/if}
               <span>{ago(item.publishedAt)}</span>
             </span>
             <span class="title" class:unread={item.unread}>{item.title}</span>
@@ -263,7 +266,7 @@
 
     {#if reader.loadingList && reader.items.length === 0}
       <p class="empty" role="status">Loading…</p>
-    {:else if reader.items.length === 0 && !reader.listError && reader.unreadOnly}
+    {:else if reader.items.length === 0 && !reader.listError && reader.listUnreadOnly}
       <div class="caughtup" role="status">
         <span class="ring">
           <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path class="tick" d="M5 12.5l4.5 4.5L19 7.5" /></svg>
@@ -289,6 +292,10 @@
 </section>
 
 <style>
+  .fav {
+    color: var(--accent);
+    flex: none;
+  }
   .list {
     position: relative;
     display: flex;

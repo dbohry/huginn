@@ -52,6 +52,16 @@
     </button>
     <span class="grow"></span>
     {#if item}
+      <button
+        class="icon star"
+        class:on={item.starred}
+        aria-label="Favorite"
+        aria-pressed={item.starred}
+        title={item.starred ? 'Remove from favorites' : 'Add to favorites'}
+        onclick={() => reader.toggleStarred()}
+      >
+        <svg width="20" height="20" viewBox="0 0 24 24" fill={item.starred ? 'currentColor' : 'none'} stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z" /></svg>
+      </button>
       <button class="small" onclick={() => reader.toggleRead()}>{item.unread ? 'Mark read' : 'Mark unread'}</button>
       {#if item.url}
         <a class="button open" href={item.url} target="_blank" rel="noopener noreferrer" aria-label="Open original article">
@@ -103,7 +113,7 @@
           <Mascot size={63} />
         </div>
         {#if shortcuts}
-          <p class="hint"><kbd>↑</kbd> <kbd>↓</kbd> (or <kbd>j</kbd> <kbd>k</kbd>) move between articles, <kbd>←</kbd> <kbd>→</kbd> between panes, <kbd>m</kbd> marks read or unread.</p>
+          <p class="hint"><kbd>↑</kbd> <kbd>↓</kbd> (or <kbd>j</kbd> <kbd>k</kbd>) move between articles, <kbd>←</kbd> <kbd>→</kbd> between panes, <kbd>m</kbd> marks read or unread, <kbd>s</kbd> adds to favorites.</p>
         {/if}
       </div>
     </div>
@@ -151,6 +161,9 @@
   }
   .icon:hover:not(:disabled) {
     background: var(--selected);
+  }
+  .star.on {
+    color: var(--accent);
   }
   .icon:disabled {
     opacity: 0.4;

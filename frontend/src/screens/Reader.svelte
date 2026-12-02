@@ -50,6 +50,9 @@
       case 'm':
         reader.toggleRead();
         break;
+      case 's':
+        reader.toggleStarred();
+        break;
       case 'o': {
         const url = reader.selected?.url;
         if (url) window.open(url, '_blank', 'noopener,noreferrer');

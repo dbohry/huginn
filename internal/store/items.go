@@ -22,8 +22,9 @@ type Item struct {
 	Summary     string
 	ContentHTML string
 	// FullHTML is the article loaded from its own page, or "" if that has not been done.
-	FullHTML string
-	IsRead   bool
+	FullHTML  string
+	IsRead    bool
+	IsStarred bool
 }
 
 // Cursor marks where the next page of articles starts. Articles are sorted
@@ -35,11 +36,12 @@ type Cursor struct {
 
 // ItemFilter selects articles for ListItems.
 type ItemFilter struct {
-	UserID     int64
-	FeedID     int64 // 0 means every feed
-	UnreadOnly bool
-	After      *Cursor
-	Limit      int
+	UserID      int64
+	FeedID      int64 // 0 means every feed
+	UnreadOnly  bool
+	StarredOnly bool // only favorites
+	After       *Cursor
+	Limit       int
 }
 
 // summaryListLimit bounds how much summary text a list query reads per item.
@@ -51,7 +53,7 @@ func scanItem(row scanner, withContent bool) (Item, error) {
 	var it Item
 	var published sql.NullString
 	dest := []any{&it.ID, &it.FeedID, &it.FeedTitle, &it.FeedURL, &it.Title, &it.URL, &it.Author,
-		&published, &it.Summary, &it.IsRead}
+		&published, &it.Summary, &it.IsRead, &it.IsStarred}
 	if withContent {
 		dest = append(dest, &it.ContentHTML, &it.FullHTML)
 	}
@@ -71,8 +73,8 @@ func (s *Store) ListItems(ctx context.Context, f ItemFilter) ([]Item, *Cursor, e
 		f.Limit = 50
 	}
 	query := `SELECT i.id, i.feed_id, f.title, f.url, i.title, i.url, i.author,
-			i.published_at, substr(i.summary, 1, ?), i.is_read ` + itemFrom + ` WHERE f.user_id = ?`
-	if f.FeedID == 0 && !f.UnreadOnly {
+			i.published_at, substr(i.summary, 1, ?), i.is_read, i.is_starred ` + itemFrom + ` WHERE f.user_id = ?`
+	if f.FeedID == 0 && !f.UnreadOnly && !f.StarredOnly {
 		// Walk articles newest first (items_published) and look up each feed's owner,
 		// so a page costs a page of rows however many articles there are.
 		query = strings.Replace(query, " JOIN feeds f ON", " CROSS JOIN feeds f ON", 1)
@@ -92,6 +94,9 @@ func (s *Store) ListItems(ctx context.Context, f ItemFilter) ([]Item, *Cursor, e
 	}
 	if f.UnreadOnly {
 		query += ` AND i.is_read = 0`
+	}
+	if f.StarredOnly {
+		query += ` AND i.is_starred = 1`
 	}
 	if f.After != nil {
 		query += ` AND (i.published_at < ? OR (i.published_at = ? AND i.id < ?))`
@@ -130,7 +135,7 @@ func (s *Store) ListItems(ctx context.Context, f ItemFilter) ([]Item, *Cursor, e
 // GetItem returns one of the user's articles with its full content.
 func (s *Store) GetItem(ctx context.Context, userID, id int64) (Item, error) {
 	it, err := scanItem(s.db.QueryRowContext(ctx, `SELECT i.id, i.feed_id, f.title, f.url, i.title, i.url, i.author,
-		i.published_at, i.summary, i.is_read, i.content_html, i.full_html `+itemFrom+` WHERE i.id = ? AND f.user_id = ?`, id, userID), true)
+		i.published_at, i.summary, i.is_read, i.is_starred, i.content_html, i.full_html `+itemFrom+` WHERE i.id = ? AND f.user_id = ?`, id, userID), true)
 	if errors.Is(err, sql.ErrNoRows) {
 		return Item{}, ErrNotFound
 	}
@@ -141,6 +146,19 @@ func (s *Store) GetItem(ctx context.Context, userID, id int64) (Item, error) {
 func (s *Store) SetRead(ctx context.Context, userID, id int64, read bool) error {
 	res, err := s.db.ExecContext(ctx, `UPDATE items SET is_read = ?
 		WHERE id = ? AND feed_id IN (SELECT id FROM feeds WHERE user_id = ?)`, read, id, userID)
+	if err != nil {
+		return err
+	}
+	if n, _ := res.RowsAffected(); n == 0 {
+		return ErrNotFound
+	}
+	return nil
+}
+
+// SetStarred marks one of the user's articles as a favorite or not.
+func (s *Store) SetStarred(ctx context.Context, userID, id int64, starred bool) error {
+	res, err := s.db.ExecContext(ctx, `UPDATE items SET is_starred = ?
+		WHERE id = ? AND feed_id IN (SELECT id FROM feeds WHERE user_id = ?)`, starred, id, userID)
 	if err != nil {
 		return err
 	}

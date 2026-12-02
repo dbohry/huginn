@@ -63,9 +63,14 @@
 
   <ul>
     <li>
-      <button class="row" class:active={reader.feedId === null} aria-current={reader.feedId === null ? 'true' : undefined} onclick={() => reader.chooseFeed(null)}>
+      <button class="row" class:active={reader.feedId === null && !reader.favorites} aria-current={reader.feedId === null && !reader.favorites ? 'true' : undefined} onclick={() => reader.chooseFeed(null)}>
         <span class="name">All items</span>
         {#if reader.totalUnread > 0}<span class="count">{reader.totalUnread}</span>{/if}
+      </button>
+    </li>
+    <li>
+      <button class="row" class:active={reader.favorites} aria-current={reader.favorites ? 'true' : undefined} onclick={() => reader.chooseFavorites()}>
+        <span class="name">Favorites</span>
       </button>
     </li>
   </ul>

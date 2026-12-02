@@ -22,6 +22,8 @@ class Reader {
   feedId = $state<number | null>(null);
   /** Remembered in this browser, see appearance. */
   unreadOnly = $state(appearance.unreadOnly);
+  /** Showing only the articles marked as favorites, from every feed. */
+  favorites = $state(false);
   selectedId = $state<number | null>(null);
   selected = $state<ItemDetail | null>(null);
   pane = $state<Pane>('list');
@@ -54,7 +56,9 @@ class Reader {
   /** Feeds still to be fetched in a refresh of every feed, the one being fetched included. */
   refreshLeft = $derived(this.feeds.filter((f) => f.refresh !== '').length);
   currentFeed = $derived(this.feeds.find((f) => f.id === this.feedId) ?? null);
-  title = $derived(this.currentFeed ? this.currentFeed.title : 'All items');
+  title = $derived(this.favorites ? 'Favorites' : this.currentFeed ? this.currentFeed.title : 'All items');
+  /** "Unread only" applies to feeds, not to favorites: a favorite is kept whether or not it was read. */
+  listUnreadOnly = $derived(this.unreadOnly && !this.favorites);
   selectedIndex = $derived(this.items.findIndex((i) => i.id === this.selectedId));
   canGoPrevious = $derived(this.selectedIndex > 0);
   canGoNext = $derived(this.selectedIndex >= 0 && (this.selectedIndex < this.items.length - 1 || this.next !== ''));
@@ -83,6 +87,10 @@ class Reader {
         if (!document.hidden && this.pollTimer !== undefined) void this.poll();
       });
     }
+  }
+
+  private query(after?: string) {
+    return { feedId: this.feedId, unreadOnly: this.listUnreadOnly, starred: this.favorites, after };
   }
 
   async init() {
@@ -128,7 +136,7 @@ class Reader {
     const shown = this.items.length;
     this.polling = true;
     try {
-      const [{ feeds }, page] = await Promise.all([api.feeds(), api.items({ feedId: this.feedId, unreadOnly: this.unreadOnly })]);
+      const [{ feeds }, page] = await Promise.all([api.feeds(), api.items(this.query())]);
       // Ignore the answer if the user signed out or changed the list while it was on its way.
       if (generation !== this.generation || token !== this.listToken || this.loadingList) return;
       if (feedsToken === this.feedsToken) this.feeds = feeds;
@@ -164,6 +172,7 @@ class Reader {
     this.next = '';
     this.feedId = null;
     this.unreadOnly = appearance.unreadOnly;
+    this.favorites = false;
     this.selectedId = null;
     this.selected = null;
     this.pane = 'list';
@@ -211,7 +220,7 @@ class Reader {
     const token = ++this.listToken;
     if (!quiet) this.loadingList = true;
     try {
-      const page = await api.items({ feedId: this.feedId, unreadOnly: this.unreadOnly });
+      const page = await api.items(this.query());
       if (token !== this.listToken) return;
       this.items = keepOpened ? this.keepOpen(page.items) : page.items;
       this.next = page.next;
@@ -228,7 +237,7 @@ class Reader {
    * It stays where it was until another article is opened, so put it back.
    */
   private keepOpen(fresh: Item[]): Item[] {
-    if (!this.unreadOnly || this.selectedId === null || fresh.some((i) => i.id === this.selectedId)) return fresh;
+    if (!this.listUnreadOnly || this.selectedId === null || fresh.some((i) => i.id === this.selectedId)) return fresh;
     const at = this.items.findIndex((i) => i.id === this.selectedId);
     const open = this.items[at];
     if (!open || open.unread || (this.feedId !== null && open.feedId !== this.feedId)) return fresh;
@@ -247,7 +256,7 @@ class Reader {
     const token = this.listToken;
     this.loadingMore = true;
     try {
-      const page = await api.items({ feedId: this.feedId, unreadOnly: this.unreadOnly, after: this.next });
+      const page = await api.items(this.query(this.next));
       if (token !== this.listToken) return;
       this.items = [...this.items, ...page.items];
       this.next = page.next;
@@ -287,6 +296,16 @@ class Reader {
 
   async chooseFeed(id: number | null) {
     this.feedId = id;
+    this.favorites = false;
+    this.left = [];
+    this.goList();
+    await this.loadItems();
+  }
+
+  /** Shows the articles marked as favorites. */
+  async chooseFavorites() {
+    this.feedId = null;
+    this.favorites = true;
     this.left = [];
     this.goList();
     await this.loadItems();
@@ -301,7 +320,7 @@ class Reader {
 
   /** With "Unread only" on, an article that has been read leaves the list once it is no longer the selected one. */
   private dropReadSelection(keepId: number | null = null) {
-    if (!this.unreadOnly || this.selectedId === null || this.selectedId === keepId) return;
+    if (!this.listUnreadOnly || this.selectedId === null || this.selectedId === keepId) return;
     const id = this.selectedId;
     const index = this.items.findIndex((i) => i.id === id);
     const item = this.items[index];
@@ -405,7 +424,7 @@ class Reader {
     let from = this.selectedIndex;
     // In "Unread only" the article just before this one may have left the list: bring it back.
     const back = this.left.at(-1);
-    if (delta < 0 && this.unreadOnly && from !== -1 && back && back.index === from) {
+    if (delta < 0 && this.listUnreadOnly && from !== -1 && back && back.index === from) {
       this.left.pop();
       if (!this.items.some((i) => i.id === back.item.id)) {
         this.items = [...this.items.slice(0, from), back.item, ...this.items.slice(from)];
@@ -428,6 +447,31 @@ class Reader {
     if (!current) return;
     await this.setRead(current.id, current.unread);
     this.announcement = current.unread ? 'Marked read' : 'Marked unread';
+  }
+
+  /** Adds the open article to the favorites, or takes it out. */
+  async toggleStarred() {
+    const current = this.items.find((i) => i.id === this.selectedId) ?? this.selected;
+    if (!current) return;
+    const starred = !current.starred;
+    await this.setStarred(current.id, starred);
+    this.announcement = starred ? 'Added to favorites' : 'Removed from favorites';
+  }
+
+  /** Marks one article as a favorite or not, here and on the server. */
+  async setStarred(id: number, starred: boolean) {
+    const apply = (value: boolean) => {
+      const item = this.items.find((i) => i.id === id);
+      if (item) item.starred = value;
+      if (this.selected?.id === id) this.selected.starred = value;
+    };
+    apply(starred);
+    try {
+      await api.setStarred(id, starred);
+    } catch (e) {
+      apply(!starred);
+      this.notify(message(e), 'error');
+    }
   }
 
   /** Marks one article read or unread, here and on the server. */

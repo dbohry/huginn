@@ -30,8 +30,8 @@ func TestMigrateIsIdempotent(t *testing.T) {
 	if err := d.QueryRow(`SELECT COUNT(*) FROM schema_migrations`).Scan(&n); err != nil {
 		t.Fatal(err)
 	}
-	if n != 8 {
-		t.Fatalf("applied %d migrations, want 8", n)
+	if n != 9 {
+		t.Fatalf("applied %d migrations, want 9", n)
 	}
 }
 

@@ -35,6 +35,8 @@ export type Item = {
   publishedAt: number;
   snippet: string;
   unread: boolean;
+  /** Marked as a favorite. */
+  starred: boolean;
 };
 
 /** An article opened for reading. `content` is sanitized HTML. */
@@ -110,7 +112,7 @@ async function request<T>(method: string, path: string, body?: Body, signal?: Ab
 
 const json = (value: unknown): Body => ({ json: value });
 
-export type ItemQuery = { feedId?: number | null; unreadOnly?: boolean; after?: string; limit?: number };
+export type ItemQuery = { feedId?: number | null; unreadOnly?: boolean; starred?: boolean; after?: string; limit?: number };
 
 export const api = {
   health: () => request<{ status: string; version: string }>('GET', '/healthz'),
@@ -144,6 +146,7 @@ export const api = {
     const p = new URLSearchParams();
     if (q.feedId) p.set('feed', String(q.feedId));
     if (q.unreadOnly) p.set('unread', '1');
+    if (q.starred) p.set('starred', '1');
     if (q.after) p.set('after', q.after);
     if (q.limit) p.set('limit', String(q.limit));
     const qs = p.toString();
@@ -155,6 +158,7 @@ export const api = {
     request<{ item: ItemDetail }>('POST', `/api/items/${id}/full`, undefined, signal),
   unloadFullText: (id: number) => request<{ item: ItemDetail }>('DELETE', `/api/items/${id}/full`),
   setRead: (id: number, read: boolean) => request<void>('PUT', `/api/items/${id}/read`, json({ read })),
+  setStarred: (id: number, starred: boolean) => request<void>('PUT', `/api/items/${id}/star`, json({ starred })),
   readAll: (feedId?: number | null) =>
     request<{ marked: number }>('POST', '/api/read-all', json(feedId ? { feedId } : {})),
 

@@ -203,6 +203,7 @@ func TestFeedsAndArticlesBelongToTheirUser(t *testing.T) {
 	// Alex's own feed has another id, so Sam's ids do not exist for Alex.
 	mustStatus(t, alex.do("GET", "/api/items/"+itemID, nil), 404)
 	mustStatus(t, alex.do("PUT", "/api/items/"+itemID+"/read", m{"read": true}), 404)
+	mustStatus(t, alex.do("PUT", "/api/items/"+itemID+"/star", m{"starred": true}), 404)
 	mustStatus(t, alex.do("POST", "/api/read-all", m{"feedId": r.obj("feed")["id"]}), 404)
 	mustStatus(t, alex.do("GET", "/api/items?feed="+feedID, nil), 200)
 	if got := alex.do("GET", "/api/items?feed="+feedID, nil).list("items"); len(got) != 0 {
@@ -256,6 +257,44 @@ func TestReadState(t *testing.T) {
 		t.Fatalf("%d unread after marking everything read", n)
 	}
 	_ = rss
+}
+
+func TestFavorites(t *testing.T) {
+	e := newEnv(t)
+	site := feedSite(t)
+	b := e.browser()
+	mustStatus(t, b.setup("alex", "alex-password-1"), 201)
+	mustStatus(t, b.do("POST", "/api/feeds", m{"url": site.URL + "/rss"}), 201)
+	mustStatus(t, b.do("POST", "/api/feeds", m{"url": site.URL + "/atom"}), 201)
+
+	items := b.do("GET", "/api/items", nil).list("items")
+	id := idOf(items[0]["id"])
+	if items[0]["starred"] != false {
+		t.Fatalf("a new article is starred: %v", items[0]["starred"])
+	}
+	if n := len(b.do("GET", "/api/items?starred=1", nil).list("items")); n != 0 {
+		t.Fatalf("%d favorites before starring anything", n)
+	}
+
+	mustStatus(t, b.do("PUT", "/api/items/"+id+"/star", m{"starred": true}), 204)
+	fav := b.do("GET", "/api/items?starred=1", nil).list("items")
+	if len(fav) != 1 || idOf(fav[0]["id"]) != id || fav[0]["starred"] != true {
+		t.Fatalf("favorites = %v", fav)
+	}
+	// A favorite is still a favorite once it is read, and shows when opened.
+	mustStatus(t, b.do("PUT", "/api/items/"+id+"/read", m{"read": true}), 204)
+	if n := len(b.do("GET", "/api/items?starred=1", nil).list("items")); n != 1 {
+		t.Fatalf("%d favorites after reading it, want 1", n)
+	}
+	if got := b.do("GET", "/api/items/"+id, nil).obj("item"); got["starred"] != true {
+		t.Fatalf("opened article starred = %v", got["starred"])
+	}
+
+	mustStatus(t, b.do("PUT", "/api/items/"+id+"/star", m{"starred": false}), 204)
+	if n := len(b.do("GET", "/api/items?starred=1", nil).list("items")); n != 0 {
+		t.Fatalf("%d favorites after removing it", n)
+	}
+	mustStatus(t, b.do("PUT", "/api/items/999999/star", m{"starred": true}), 404)
 }
 
 func TestArticleContentIsSanitized(t *testing.T) {

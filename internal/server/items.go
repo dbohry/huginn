@@ -38,6 +38,7 @@ type itemJSON struct {
 	PublishedAt int64  `json:"publishedAt"` // Unix seconds
 	Snippet     string `json:"snippet"`     // plain text, cut short
 	Unread      bool   `json:"unread"`
+	Starred     bool   `json:"starred"` // marked as a favorite
 }
 
 // itemDetailJSON is one article opened for reading.
@@ -79,6 +80,7 @@ func toItemJSON(it store.Item) itemJSON {
 		PublishedAt: it.PublishedAt.Unix(),
 		Snippet:     sanitize.Truncate(sanitize.Text(it.Summary), snippetLength),
 		Unread:      !it.IsRead,
+		Starred:     it.IsStarred,
 	}
 }
 
@@ -94,7 +96,7 @@ func safeLink(link string) string {
 
 func (s *server) listItems(w http.ResponseWriter, r *http.Request, user store.User, _ store.Session) {
 	q := r.URL.Query()
-	f := store.ItemFilter{UserID: user.ID, UnreadOnly: q.Get("unread") == "1", Limit: defaultPageSize}
+	f := store.ItemFilter{UserID: user.ID, UnreadOnly: q.Get("unread") == "1", StarredOnly: q.Get("starred") == "1", Limit: defaultPageSize}
 
 	if v := q.Get("feed"); v != "" {
 		id, err := strconv.ParseInt(v, 10, 64)
@@ -265,6 +267,27 @@ func (s *server) setRead(w http.ResponseWriter, r *http.Request, user store.User
 		return
 	}
 	switch err := s.store.SetRead(r.Context(), user.ID, id, in.Read); {
+	case errors.Is(err, store.ErrNotFound):
+		writeError(w, http.StatusNotFound, "Article not found.")
+	case err != nil:
+		serverError(w, err)
+	default:
+		w.WriteHeader(http.StatusNoContent)
+	}
+}
+
+func (s *server) setStarred(w http.ResponseWriter, r *http.Request, user store.User, _ store.Session) {
+	id, ok := pathID(w, r, "Article not found.")
+	if !ok {
+		return
+	}
+	var in struct {
+		Starred bool `json:"starred"`
+	}
+	if !decode(w, r, &in) {
+		return
+	}
+	switch err := s.store.SetStarred(r.Context(), user.ID, id, in.Starred); {
 	case errors.Is(err, store.ErrNotFound):
 		writeError(w, http.StatusNotFound, "Article not found.")
 	case err != nil:
