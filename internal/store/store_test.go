@@ -154,6 +154,35 @@ func TestUpsertItemsTrimsOldest(t *testing.T) {
 	}
 }
 
+func TestTrimmingKeepsFavorites(t *testing.T) {
+	st, conn := newStore(t)
+	ctx := context.Background()
+	id, _ := st.CreateFeed(ctx, 1, "https://example.com/feed")
+	base := time.Date(2026, 1, 1, 0, 0, 0, 0, time.UTC)
+	seedItems(t, st, id, base, 3, "old")
+	items, _, _ := st.ListItems(ctx, ItemFilter{UserID: 1})
+	oldest := items[len(items)-1]
+	if err := st.SetStarred(ctx, 1, oldest.ID, true); err != nil {
+		t.Fatal(err)
+	}
+
+	var newer []feed.Item
+	for i := 0; i < MaxItemsPerFeed; i++ {
+		newer = append(newer, feed.Item{GUID: fmt.Sprint("new", i), Published: ptr(base.AddDate(1, 0, 0).Add(time.Duration(i) * time.Minute))})
+	}
+	if err := st.UpsertItems(ctx, id, newer, base); err != nil {
+		t.Fatal(err)
+	}
+	var n int
+	conn.QueryRow(`SELECT COUNT(*) FROM items`).Scan(&n)
+	if n != MaxItemsPerFeed+1 {
+		t.Fatalf("kept %d items, want the newest %d and the favorite", n, MaxItemsPerFeed)
+	}
+	if got, err := st.GetItem(ctx, 1, oldest.ID); err != nil || !got.IsStarred {
+		t.Fatalf("the favorite was trimmed or lost: %v %v", got.IsStarred, err)
+	}
+}
+
 func seedItems(t *testing.T, st *Store, feedID int64, base time.Time, n int, prefix string) {
 	t.Helper()
 	var items []feed.Item

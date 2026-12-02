@@ -196,7 +196,10 @@ async function addFeed(page, address) {
       await page.waitForFunction(() => document.activeElement?.matches('nav.sidebar .row.active'));
       // Up and down move over the feeds without choosing one.
       await page.keyboard.press('ArrowUp');
+      await page.waitForFunction(() => document.activeElement?.matches('nav.sidebar .row') && /Favorites/.test(document.activeElement.textContent));
+      await page.keyboard.press('ArrowUp');
       await page.waitForFunction(() => document.activeElement?.matches('nav.sidebar .row') && /All items/.test(document.activeElement.textContent));
+      await page.keyboard.press('ArrowDown');
       await page.keyboard.press('ArrowDown');
       await page.waitForFunction(() => document.activeElement?.matches('nav.sidebar .row.active'));
       // Right opens the feed's articles and moves into them.
@@ -252,6 +255,41 @@ async function addFeed(page, address) {
       await page.getByRole('group', { name: 'Show' }).getByRole('button', { name: /^Unread/ }).click();
       await page.getByRole('heading', { name: "You're all caught up" }).waitFor();
       await page.getByRole('group', { name: 'Show' }).getByRole('button', { name: 'All', exact: true }).click(); // back to how later steps expect it
+    });
+
+    await step('an article can be starred, found again under Favorites, and unstarred with the s key', async () => {
+      const nav = page.getByRole('navigation', { name: 'Feeds' });
+      await page.getByRole('button', { name: /Walking the long way/ }).click();
+      await page.getByRole('heading', { name: 'Walking the long way to the station', level: 2 }).waitFor();
+      const star = page.getByRole('button', { name: 'Favorite', exact: true });
+      assert.strictEqual(await star.getAttribute('aria-pressed'), 'false');
+      await star.click();
+      await page.waitForFunction(() => document.querySelector('button[aria-label="Favorite"]')?.getAttribute('aria-pressed') === 'true');
+      // The list says so for screen readers too.
+      assert.match(await page.locator('#item-' + (await page.locator('.item.active').getAttribute('id')).slice(5)).innerText(), /Favorite/);
+
+      // Favorites lists it from every feed, with no Unread filter and no "Mark all read".
+      await nav.getByRole('button', { name: 'Favorites' }).click();
+      await page.getByRole('heading', { name: 'Favorites', level: 1 }).waitFor();
+      await page.waitForFunction(() => document.querySelectorAll('.item').length === 1);
+      assert.strictEqual(await page.getByRole('group', { name: 'Show' }).count(), 0);
+      assert.strictEqual(await page.getByRole('button', { name: 'Mark all read' }).count(), 0);
+
+      // It is kept across a reload, and removing it leaves the list empty.
+      await page.reload();
+      await nav.getByRole('button', { name: 'Favorites' }).click();
+      await page.waitForFunction(() => document.querySelectorAll('.item').length === 1);
+      await page.getByRole('button', { name: /Walking the long way/ }).click();
+      await page.getByRole('heading', { name: 'Walking the long way to the station', level: 2 }).waitFor();
+      await page.keyboard.press('s');
+      await page.waitForFunction(() => document.querySelector('button[aria-label="Favorite"]')?.getAttribute('aria-pressed') === 'false');
+      await nav.getByRole('button', { name: 'All items' }).click();
+      await nav.getByRole('button', { name: 'Favorites' }).click();
+      await page.getByText('No favorites yet').waitFor();
+
+      // Back to the feed the later steps expect.
+      await nav.getByRole('button', { name: /^Field Notes/ }).click();
+      await page.getByRole('heading', { name: 'Field Notes', level: 1 }).waitFor();
     });
 
     await step('blocked words hide articles by whole word in the headline, and unblocking brings them back', async () => {

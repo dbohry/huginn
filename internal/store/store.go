@@ -160,7 +160,7 @@ func (s *Store) UpsertItems(ctx context.Context, feedID int64, items []feed.Item
 		}
 	}
 
-	if _, err := tx.ExecContext(ctx, `DELETE FROM items WHERE feed_id = ? AND id NOT IN
+	if _, err := tx.ExecContext(ctx, `DELETE FROM items WHERE feed_id = ? AND is_starred = 0 AND id NOT IN
 		(SELECT id FROM items WHERE feed_id = ? ORDER BY published_at DESC, id DESC LIMIT ?)`,
 		feedID, feedID, MaxItemsPerFeed); err != nil {
 		return err

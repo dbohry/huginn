@@ -26,6 +26,7 @@
 - **Reads RSS, Atom and JSON Feed.** Paste a feed's address, or just a site's address and Huginn finds its feed.
 - **Three panes on a desktop, one at a time on a phone.** Feeds, articles and the reader.
 - **Unread counts, read and unread, "unread only" and "mark all read".**
+- **Favorites.** Star an article (the star in the article's header, or the `s` key) and find it again under **Favorites** in the sidebar. A favorite is never trimmed away when its feed has more than 1000 articles; it goes only if you unfollow the feed.
 - **Starter feeds.** A new account is offered a list of well-known feeds by topic (technology, science, world news, fashion and more) at its first sign-in, so the reader is not empty. It can be reopened any time from Settings. The administrator edits the list in Settings.
 - **Topics.** Feeds can be filed under a topic, and the feed list grouped by it.
 - **Import and export OPML**, the format every feed reader understands. Folders become topics.
@@ -33,7 +34,7 @@
 - **Safe to read.** Article HTML is cleaned with an allow-list before it is shown: no scripts, frames, forms or styles, and links open in a new tab without handing over the page.
 - **Polite to the sites it follows.** Conditional requests so unchanged feeds cost almost nothing, one request at a time per site, a size limit, and a longer wait after repeated failures.
 - **Full articles.** Many feeds share only a short summary. Huginn says so, and one click on **Load full article** (or the `f` key) reads the article from its own page, keeping it so the page is fetched once. **Unload full article** goes back to the feed's version. A feed can be set to do this by itself as you open its articles.
-- **Keyboard.** The arrow keys work everywhere: up and down move through feeds and articles or scroll the open article, left and right move between feeds, articles and the open article. They always work. Single-key shortcuts, which can be switched off in Settings: `j` and `k` also move between articles, `m` marks read or unread, `o` opens the original, `f` loads the full article and `r` refreshes.
+- **Keyboard.** The arrow keys work everywhere: up and down move through feeds and articles or scroll the open article, left and right move between feeds, articles and the open article. They always work. Single-key shortcuts, which can be switched off in Settings: `j` and `k` also move between articles, `m` marks read or unread, `s` adds to or removes from favorites, `o` opens the original, `f` loads the full article and `r` refreshes.
 - **Light and dark**, following the device or set by you.
 - **Accessible.** Every screen passes an automated axe check in both themes, on a phone and a desktop.
 - **Tiny.** The whole interface is about 40 KB compressed. There are no other services to run.

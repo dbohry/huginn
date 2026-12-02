@@ -69,6 +69,7 @@ func (s *server) routes(assets fs.FS) http.Handler {
 	mux.Handle("POST /api/items/{id}/full", s.authed(false, s.loadFullText))
 	mux.Handle("DELETE /api/items/{id}/full", s.authed(false, s.unloadFullText))
 	mux.Handle("PUT /api/items/{id}/read", s.authed(false, s.setRead))
+	mux.Handle("PUT /api/items/{id}/star", s.authed(false, s.setStarred))
 	mux.Handle("POST /api/read-all", s.authed(false, s.markAllRead))
 
 	mux.Handle("GET /api/blocked-words", s.authed(false, s.listBlockedWords))
