@@ -660,9 +660,14 @@
     text-align: left;
     transition: background-color 0.12s;
   }
-  .item:hover,
   .item.active {
     background: var(--selected);
+  }
+  /* A touch screen keeps :hover on the last row tapped, which would look selected. */
+  @media (hover: hover) {
+    .item:hover {
+      background: var(--selected);
+    }
   }
   /* The unread dot hangs in the left margin, so text lines up whether or not it shows. */
   .dot {
@@ -822,7 +827,10 @@
     }
   }
   @media (pointer: coarse) {
-    .act {
+    .act,
+    .seg button,
+    .small,
+    .topicrow input {
       min-height: 44px;
     }
   }

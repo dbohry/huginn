@@ -191,3 +191,27 @@ a {
     scroll-behavior: auto !important;
   }
 }
+
+/* Phones and tablets. */
+button,
+a,
+label,
+summary {
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+
+@media (pointer: coarse) {
+  /* iOS Safari zooms the page into any field with text smaller than 16px, and stays zoomed. */
+  input:not([type='checkbox'], [type='radio'], [type='file']),
+  select,
+  textarea {
+    font-size: 16px !important;
+  }
+
+  /* The tap highlight is off above, so a press needs its own feedback. */
+  button:active:not(:disabled),
+  a.button:active {
+    opacity: 0.7;
+  }
+}

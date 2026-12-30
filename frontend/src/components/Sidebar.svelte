@@ -371,4 +371,10 @@
       height: 44px;
     }
   }
+  @media (pointer: coarse) {
+    .group {
+      min-height: 44px;
+      border-radius: 22px;
+    }
+  }
 </style>

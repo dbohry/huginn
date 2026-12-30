@@ -277,4 +277,23 @@
   .sum b {
     color: var(--text);
   }
+  /* On a small screen the dialog scrolls; its buttons stay in reach. */
+  @media (max-height: 700px) {
+    .foot {
+      position: sticky;
+      bottom: -24px;
+      margin-bottom: -24px;
+      padding-bottom: 16px;
+      background: var(--bg);
+    }
+  }
+  @media (pointer: coarse) {
+    .chip,
+    .link {
+      min-height: 44px;
+    }
+    .chip {
+      border-radius: 22px;
+    }
+  }
 </style>

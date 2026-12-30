@@ -667,6 +667,23 @@ async function addFeed(page, address) {
       await p.getByRole('heading', { name: 'Systems Weekly', level: 1 }).waitFor();
       const overflow = await p.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth);
       assert.strictEqual(overflow, false, 'the page scrolls sideways on a phone');
+      // Fields under 16px make iOS Safari zoom in on them.
+      await p.goto(BASE + '/settings');
+      await openSection(p, 'Filters');
+      const word = p.getByPlaceholder('Add a word or phrase');
+      assert.ok(parseFloat(await word.evaluate((e) => getComputedStyle(e).fontSize)) >= 16, 'field text is at least 16px');
+      // On the narrowest phones every button stays on screen.
+      await p.setViewportSize({ width: 320, height: 568 });
+      const onScreen = async (locator) => {
+        const box = await locator.boundingBox();
+        assert.ok(box.x >= 0 && box.x + box.width <= 320, `off screen: ${JSON.stringify(box)}`);
+      };
+      await onScreen(p.getByRole('button', { name: 'Add', exact: true }));
+      await p.goto(BASE + '/');
+      await p.locator('.item').or(p.getByRole('button', { name: 'Show all items' })).first().waitFor();
+      if ((await p.locator('.item').count()) === 0) await p.getByRole('button', { name: 'Show all items' }).click();
+      await p.locator('.item').first().click();
+      await onScreen(p.getByRole('link', { name: 'Open original article' }));
       await phone.close();
     });
 

@@ -31,12 +31,14 @@
 <style>
   .page {
     min-height: 100vh;
+    min-height: 100dvh;
     display: flex;
     flex-direction: column;
     align-items: center;
     justify-content: center;
     gap: 20px;
-    padding: 32px 16px;
+    padding: max(32px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right))
+      max(32px, var(--safe-bottom)) max(16px, env(safe-area-inset-left));
   }
   main {
     width: 100%;
@@ -76,5 +78,10 @@
   footer {
     font-size: 12px;
     color: var(--muted);
+  }
+  @media (max-width: 479px) {
+    main {
+      padding: 24px 20px;
+    }
   }
 </style>

@@ -72,4 +72,10 @@
       transform: translateY(8px);
     }
   }
+  @media (pointer: coarse) {
+    .close {
+      width: 44px;
+      height: 44px;
+    }
+  }
 </style>
