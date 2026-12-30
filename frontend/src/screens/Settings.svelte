@@ -442,7 +442,8 @@
   .page {
     max-width: 920px;
     margin: 0 auto;
-    padding: 8px 16px calc(64px + var(--safe-bottom));
+    padding: calc(8px + env(safe-area-inset-top, 0px)) max(16px, env(safe-area-inset-right)) calc(64px + var(--safe-bottom))
+      max(16px, env(safe-area-inset-left));
     display: flex;
     flex-direction: column;
     gap: 24px;
@@ -811,6 +812,7 @@
   }
   .text-input {
     flex: 1 1 200px;
+    min-width: 0;
     max-width: 280px;
     min-height: 44px;
     padding: 0 12px;
@@ -871,8 +873,13 @@
     margin-left: auto;
   }
   @media (pointer: coarse) {
-    .segment span {
+    .segment span,
+    .navlink {
       min-height: 44px;
+    }
+    .chipx {
+      width: 44px;
+      height: 44px;
     }
   }
 </style>

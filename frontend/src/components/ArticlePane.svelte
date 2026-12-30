@@ -475,4 +475,18 @@
       padding: 0;
     }
   }
+  /* The narrowest phones: tighten the buttons so "Open original" stays on screen. */
+  @media (max-width: 374px) {
+    header {
+      gap: 2px;
+      padding: 0 4px;
+    }
+    .icon {
+      width: 40px;
+    }
+    .small {
+      margin-right: 2px;
+      padding: 0 8px;
+    }
+  }
 </style>

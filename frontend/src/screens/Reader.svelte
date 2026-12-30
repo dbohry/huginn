@@ -143,9 +143,17 @@
     grid-template-columns: 240px minmax(300px, 380px) minmax(0, 1fr);
     height: 100vh;
     height: 100dvh;
+    /* Keeps the panes clear of the notch and the status bar. */
+    padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px) 0 env(safe-area-inset-left, 0px);
     width: 100%;
     max-width: 100vw;
     transition: grid-template-columns 0.2s ease;
+  }
+  .app :global(.sidebar),
+  .app :global(.list),
+  .app :global(.pane) {
+    /* Reaching the end of a pane must not drag or reload the page behind it. */
+    overscroll-behavior: contain;
   }
   .app :global(.sidebar) {
     overflow-x: hidden;

@@ -38,6 +38,7 @@
       aria-invalid={invalid}
       aria-describedby={hint ? `${id}-hint` : undefined}
       autocapitalize="off"
+      autocorrect="off"
       spellcheck="false"
     />
     {#if type === 'password'}

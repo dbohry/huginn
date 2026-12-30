@@ -278,4 +278,9 @@
     outline: 2px solid var(--accent);
     outline-offset: 2px;
   }
+  @media (pointer: coarse) {
+    li .button {
+      min-height: 44px;
+    }
+  }
 </style>
